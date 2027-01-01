@@ -1,12 +1,14 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
 import { describe, expect, it } from "vitest";
 import { ToastContainer } from "./container";
+import useToastStore from "./store";
 import type { Actions } from "./types";
 import { useToast } from "./use-toast";
 
 /** The container, and the actions a component gets from `useToast`. */
-function renderToasts() {
+function renderToasts(container: ComponentProps<typeof ToastContainer> = {}) {
   let actions!: Actions;
   function Caller() {
     actions = useToast();
@@ -15,7 +17,7 @@ function renderToasts() {
   render(
     <>
       <Caller />
-      <ToastContainer />
+      <ToastContainer {...container} />
     </>
   );
   return {
@@ -98,6 +100,101 @@ describe("placing toasts", () => {
       ["top", "left"],
       ["bottom", "center"],
     ]);
+  });
+});
+
+describe("limiting how many toasts show", () => {
+  const addMany = (
+    add: ReturnType<typeof renderToasts>["add"],
+    count: number
+  ) => {
+    for (let n = 1; n <= count; n++) {
+      add({ content: `Toast ${n}`, position: "top-right", halted: true });
+    }
+  };
+  const shownToasts = () =>
+    screen.queryAllByText(/^Toast \d+$/).map((el) => el.textContent);
+
+  it("shows at most three toasts per position by default", () => {
+    const { add } = renderToasts();
+
+    addMany(add, 8);
+
+    expect(shownToasts()).toEqual(["Toast 3", "Toast 2", "Toast 1"]);
+  });
+
+  it("takes a different limit", () => {
+    const { add } = renderToasts({ maxVisible: 5 });
+
+    addMany(add, 8);
+
+    expect(shownToasts()).toHaveLength(5);
+  });
+
+  it("counts each position on its own", () => {
+    const { add } = renderToasts({ maxVisible: 1 });
+
+    add({ content: "Top", position: "top-right", halted: true });
+    add({ content: "Top waits", position: "top-right", halted: true });
+    add({ content: "Bottom", position: "bottom-left", halted: true });
+
+    expect(screen.getByText("Top")).toBeInTheDocument();
+    expect(screen.getByText("Bottom")).toBeInTheDocument();
+    expect(screen.queryByText("Top waits")).not.toBeInTheDocument();
+  });
+
+  it("shows a waiting toast once an earlier one closes", async () => {
+    const user = userEvent.setup();
+    const { add } = renderToasts({ maxVisible: 2 });
+    addMany(add, 3);
+
+    // The oldest shown toast is last, since the newest is drawn first.
+    const buttons = screen.getAllByRole("button", {
+      name: "Close notification",
+    });
+    await user.click(buttons[buttons.length - 1]);
+
+    await expectToClose("Toast 1");
+    expect(shownToasts()).toEqual(["Toast 3", "Toast 2"]);
+  });
+
+  it("starts a waiting toast's timer only once it shows", async () => {
+    const { add } = renderToasts({ maxVisible: 1 });
+    add({ content: "Blocker", position: "top-right", halted: true });
+    add({ content: "Queued", position: "top-right", duration: 300 });
+
+    // Longer than the queued toast's duration: it must not have used it up.
+    await expectToStay("Blocker", 600);
+    act(() => {
+      const { notifications, removeNotification } = useToastStore.getState();
+      removeNotification(notifications[0].id);
+    });
+
+    expect(await screen.findByText("Queued")).toBeInTheDocument();
+    await expectToStay("Queued", 150);
+    await expectToClose("Queued");
+  });
+
+  it("counts waiting toasts in the region's label", () => {
+    const { add } = renderToasts({ maxVisible: 2 });
+
+    addMany(add, 4);
+
+    expect(
+      screen.getByRole("region", { name: "4 notifications available" })
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the region inside the viewport and lets it scroll", () => {
+    const { add } = renderToasts();
+
+    add({ content: "Tall", position: "top-right" });
+
+    const region = screen.getByRole("region");
+    expect(region).toHaveClass("overflow-y-auto");
+    expect(region.className).toContain(
+      "max-h-[calc(100vh-var(--toast-top)-var(--toast-bottom))]"
+    );
   });
 });
 

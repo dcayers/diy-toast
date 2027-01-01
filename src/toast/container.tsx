@@ -20,7 +20,23 @@ const styles = {
 const formatAriaLabel = (count: number) =>
   `${count} notification${count === 1 ? "" : "s"} available`;
 
-export const ToastContainer = () => {
+/** How many toasts each position shows at once when no `maxVisible` is given. */
+export const DEFAULT_MAX_VISIBLE = 3;
+
+interface ToastContainerProps {
+  /**
+   * The most toasts a position shows at once. Toasts past this wait, in the
+   * order they were added, and show as earlier ones close. A waiting toast's
+   * timer starts only once it shows.
+   * @default 3
+   */
+  maxVisible?: number;
+}
+
+export const ToastContainer = ({
+  maxVisible = DEFAULT_MAX_VISIBLE,
+}: ToastContainerProps = {}) => {
+  const limit = Math.max(1, Math.floor(maxVisible));
   const groups = useGroupedNotifications();
   return (
     <div
@@ -44,7 +60,7 @@ export const ToastContainer = () => {
           return (
             <motion.div
               key={position}
-              className={`fixed z-50 flex flex-col gap-4`}
+              className="fixed z-50 flex max-h-[calc(100vh-var(--toast-top)-var(--toast-bottom))] flex-col gap-4 overflow-y-auto"
               variants={makeVariants(position)}
               initial="initial"
               animate="animate"
@@ -54,12 +70,15 @@ export const ToastContainer = () => {
               {...positionAttrs}
             >
               <AnimatePresence>
-                {notifications.toReversed().map((notification) => (
-                  <ToastNotification
-                    key={"toast" + notification.id}
-                    {...notification}
-                  />
-                ))}
+                {notifications
+                  .slice(0, limit)
+                  .toReversed()
+                  .map((notification) => (
+                    <ToastNotification
+                      key={"toast" + notification.id}
+                      {...notification}
+                    />
+                  ))}
               </AnimatePresence>
             </motion.div>
           );
