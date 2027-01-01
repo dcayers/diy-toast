@@ -175,14 +175,22 @@ describe("limiting how many toasts show", () => {
     await expectToClose("Queued");
   });
 
-  it("counts waiting toasts in the region's label", () => {
+  it("says in the region's label how many toasts are waiting", () => {
     const { add } = renderToasts({ maxVisible: 2 });
 
     addMany(add, 4);
 
     expect(
-      screen.getByRole("region", { name: "4 notifications available" })
+      screen.getByRole("region", { name: "2 of 4 notifications shown" })
     ).toBeInTheDocument();
+  });
+
+  it("falls back to the default limit when given one that isn't a number", () => {
+    const { add } = renderToasts({ maxVisible: Number.NaN });
+
+    addMany(add, 5);
+
+    expect(shownToasts()).toHaveLength(3);
   });
 
   it("keeps the region inside the viewport and lets it scroll", () => {
@@ -193,7 +201,7 @@ describe("limiting how many toasts show", () => {
     const region = screen.getByRole("region");
     expect(region).toHaveClass("overflow-y-auto");
     expect(region.className).toContain(
-      "max-h-[calc(100vh-var(--toast-top)-var(--toast-bottom))]"
+      "max-h-[calc(100dvh-var(--toast-top)-var(--toast-bottom))]"
     );
   });
 });

@@ -17,8 +17,18 @@ const styles = {
     "[&>[data-position=center]]:!transform [&>[data-placement=center]]:!transform",
 };
 
-const formatAriaLabel = (count: number) =>
-  `${count} notification${count === 1 ? "" : "s"} available`;
+const formatAriaLabel = (shown: number, total: number) =>
+  shown === total
+    ? `${total} notification${total === 1 ? "" : "s"} available`
+    : `${shown} of ${total} notifications shown`;
+
+/**
+ * Keeps a region inside the viewport and lets it scroll when its toasts are
+ * taller than that. The padding, undone by the negative margin, leaves room
+ * for the toasts' shadows, which the scroll box would otherwise clip.
+ */
+const regionStyles =
+  "max-h-[calc(100dvh-var(--toast-top)-var(--toast-bottom))] overflow-y-auto -m-4 p-4";
 
 /** How many toasts each position shows at once when no `maxVisible` is given. */
 export const DEFAULT_MAX_VISIBLE = 3;
@@ -27,7 +37,8 @@ interface ToastContainerProps {
   /**
    * The most toasts a position shows at once. Toasts past this wait, in the
    * order they were added, and show as earlier ones close. A waiting toast's
-   * timer starts only once it shows.
+   * timer starts only once it shows, so toasts that never close by themselves
+   * (`halted`) hold their place until the user closes them.
    * @default 3
    */
   maxVisible?: number;
@@ -36,7 +47,9 @@ interface ToastContainerProps {
 export const ToastContainer = ({
   maxVisible = DEFAULT_MAX_VISIBLE,
 }: ToastContainerProps = {}) => {
-  const limit = Math.max(1, Math.floor(maxVisible));
+  const limit = Number.isFinite(maxVisible)
+    ? Math.max(1, Math.floor(maxVisible))
+    : DEFAULT_MAX_VISIBLE;
   const groups = useGroupedNotifications();
   return (
     <div
@@ -60,13 +73,16 @@ export const ToastContainer = ({
           return (
             <motion.div
               key={position}
-              className="fixed z-50 flex max-h-[calc(100vh-var(--toast-top)-var(--toast-bottom))] flex-col gap-4 overflow-y-auto"
+              className={cn("fixed z-50 flex flex-col gap-4", regionStyles)}
               variants={makeVariants(position)}
               initial="initial"
               animate="animate"
               exit="exit"
               role="region"
-              aria-label={formatAriaLabel(notifications.length)}
+              aria-label={formatAriaLabel(
+                Math.min(notifications.length, limit),
+                notifications.length
+              )}
               {...positionAttrs}
             >
               <AnimatePresence>
