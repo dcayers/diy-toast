@@ -101,6 +101,47 @@ describe("placing toasts", () => {
       ["bottom", "center"],
     ]);
   });
+
+  it.each([
+    ["an unknown position", "middle-nowhere"],
+    ["a half position", "top"],
+    ["no position", undefined],
+  ])("shows a toast with %s at the top right", (_, position) => {
+    const { add } = renderToasts();
+
+    add({
+      content: "Lost",
+      position: position as Parameters<Actions["addNotification"]>[0]["position"],
+    });
+
+    const toast = screen.getByRole("alert");
+    expect(toast).toHaveTextContent("Lost");
+    expect([toast.dataset.position, toast.dataset.placement]).toEqual([
+      "top",
+      "right",
+    ]);
+    const region = screen.getByRole("region");
+    expect([region.dataset.position, region.dataset.placement]).toEqual([
+      "top",
+      "right",
+    ]);
+  });
+
+  it("keeps a toast with an unknown position with the top-right ones", () => {
+    const { add } = renderToasts();
+
+    add({ content: "Known", position: "top-right" });
+    add({
+      content: "Unknown",
+      position: "sideways" as Parameters<
+        Actions["addNotification"]
+      >[0]["position"],
+    });
+
+    expect(
+      screen.getAllByRole("region", { name: "2 notifications available" })
+    ).toHaveLength(1);
+  });
 });
 
 describe("limiting how many toasts show", () => {
