@@ -112,7 +112,7 @@ function App() {
         <Button
           onClick={() =>
             addNotification({
-              content: "Top Left",
+              content: "Top Right",
               position: "top-right",
             })
           }
@@ -145,7 +145,7 @@ function App() {
         <Button
           onClick={() =>
             addNotification({
-              content: "Center Left",
+              content: "Center Right",
               position: "center-right",
             })
           }
@@ -178,7 +178,7 @@ function App() {
         <Button
           onClick={() =>
             addNotification({
-              content: "Bottom Left",
+              content: "Bottom Right",
               position: "bottom-right",
             })
           }
