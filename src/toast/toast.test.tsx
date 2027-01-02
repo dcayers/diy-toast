@@ -115,20 +115,26 @@ describe("limiting how many toasts show", () => {
   const shownToasts = () =>
     screen.queryAllByText(/^Toast \d+$/).map((el) => el.textContent);
 
-  it("shows at most three toasts per position by default", () => {
+  it("shows at most five toasts per position by default", () => {
     const { add } = renderToasts();
 
     addMany(add, 8);
 
-    expect(shownToasts()).toEqual(["Toast 3", "Toast 2", "Toast 1"]);
+    expect(shownToasts()).toEqual([
+      "Toast 5",
+      "Toast 4",
+      "Toast 3",
+      "Toast 2",
+      "Toast 1",
+    ]);
   });
 
   it("takes a different limit", () => {
-    const { add } = renderToasts({ maxVisible: 5 });
+    const { add } = renderToasts({ maxVisible: 2 });
 
     addMany(add, 8);
 
-    expect(shownToasts()).toHaveLength(5);
+    expect(shownToasts()).toHaveLength(2);
   });
 
   it("counts each position on its own", () => {
@@ -188,9 +194,9 @@ describe("limiting how many toasts show", () => {
   it("falls back to the default limit when given one that isn't a number", () => {
     const { add } = renderToasts({ maxVisible: Number.NaN });
 
-    addMany(add, 5);
+    addMany(add, 8);
 
-    expect(shownToasts()).toHaveLength(3);
+    expect(shownToasts()).toHaveLength(5);
   });
 
   it("keeps the region inside the viewport and lets it scroll", () => {

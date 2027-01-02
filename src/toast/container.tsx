@@ -25,13 +25,15 @@ const formatAriaLabel = (shown: number, total: number) =>
 /**
  * Keeps a region inside the viewport and lets it scroll when its toasts are
  * taller than that. The padding, undone by the negative margin, leaves room
- * for the toasts' shadows, which the scroll box would otherwise clip.
+ * for the toasts' shadows, which the scroll box would otherwise clip. A
+ * centred axis keeps no margin: it is placed from the middle, so the margin
+ * would shift it.
  */
 const regionStyles =
-  "max-h-[calc(100dvh-var(--toast-top)-var(--toast-bottom))] overflow-y-auto -m-4 p-4";
+  "max-h-[calc(100dvh-var(--toast-top)-var(--toast-bottom))] overflow-y-auto -m-4 p-4 data-[placement=center]:mx-0 data-[position=center]:my-0";
 
 /** How many toasts each position shows at once when no `maxVisible` is given. */
-export const DEFAULT_MAX_VISIBLE = 3;
+export const DEFAULT_MAX_VISIBLE = 5;
 
 interface ToastContainerProps {
   /**
@@ -39,7 +41,7 @@ interface ToastContainerProps {
    * order they were added, and show as earlier ones close. A waiting toast's
    * timer starts only once it shows, so toasts that never close by themselves
    * (`halted`) hold their place until the user closes them.
-   * @default 3
+   * @default 5
    */
   maxVisible?: number;
 }
